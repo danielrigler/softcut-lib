@@ -12,7 +12,10 @@
 class Svf {
 public:
     Svf();
-    float getNextSample(float x);
+    float getNextSample(float x) {
+        update(x);
+        return lp * lpMix + hp * hpMix + bp * bpMix + br * brMix;
+    }
     void setSampleRate(float sr);
     void setFc(float fc);
     void setRq(float rq);
@@ -21,7 +24,19 @@ public:
     void setBpMix(float mix);
     void setBrMix(float mix);
     void reset();
-    void update(float x);
+    void update(float in) {
+        v0 = in;
+        v1z = v1;
+        v2z = v2;
+        v3 = v0 + v0z - 2.f * v2z;
+        v1 += g1 * v3 - g2 * v1z;
+        v2 += g3 * v3 + g4 * v1z;
+        v0z = v0;
+        lp = v2;
+        bp = v1;
+        br = v0 - rq * v1;
+        hp = br - v2;
+    }
     void calcWarp();
     void calcCoeffs();
     void clearState();

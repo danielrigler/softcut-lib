@@ -9,11 +9,6 @@ const float Svf::MAX_NORM_FC = 0.4;
 
 Svf::Svf() = default;
 
-float Svf::getNextSample(float x) {
-    update(x);
-    return lp * lpMix + hp * hpMix + bp * bpMix + br * brMix;
-}
-
 void Svf::setSampleRate(float aSr) {
     sr = aSr;
     pi_sr = M_PI / sr;
@@ -72,23 +67,6 @@ void Svf::clearState() {
     v0z = 0;
     v1 = 0;
     v2 = 0;
-}
-
-
-void Svf::update(float in) {
-    // update
-    v0 = in;
-    v1z = v1;
-    v2z = v2;
-    v3 = v0 + v0z - 2.f * v2z;
-    v1 += g1 * v3 - g2 * v1z;
-    v2 += g3 * v3 + g4 * v1z;
-    v0z = v0;
-    // output
-    lp = v2;
-    bp = v1;
-    hp = v0 - rq * v1 - v2;
-    br = v0 - rq * v1;
 }
 
 float Svf::getFc() {

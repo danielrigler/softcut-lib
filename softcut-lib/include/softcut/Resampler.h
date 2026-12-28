@@ -48,6 +48,12 @@ namespace softcut {
             }
         }
 
+        void skipFrame(sample_t x) {
+            pushInput(x);
+            const phase_t p = phase_ + rate_;
+            phase_ = p - static_cast<phase_t>(static_cast<unsigned int>(p));
+        }
+
         void setRate(rate_t r) {
             rate_ = r;
             phi_ = 1.0 / r;
@@ -111,10 +117,10 @@ namespace softcut {
             i1 = (inBufIdx_ + 2) & IN_BUF_MASK;
             i2 = (inBufIdx_ + 3) & IN_BUF_MASK;
             i3 = inBufIdx_;
-            return static_cast<sample_t>(Interpolate::hermite<phase_t>(f, inBuf_[i0],
-                                                                       inBuf_[i1],
-                                                                       inBuf_[i2],
-                                                                       inBuf_[i3]));
+            return Interpolate::hermite<sample_t>(static_cast<sample_t>(f), inBuf_[i0],
+                                                  inBuf_[i1],
+                                                  inBuf_[i2],
+                                                  inBuf_[i3]);
 #endif
         }
 
@@ -151,6 +157,10 @@ namespace softcut {
         // return frames written (0 or 1)
         // assumptions: input has been pushed. rate_ <= 1.0
         int writeDown(){
+            if (rate_ == 1.0 && phase_ == 0.0) {
+                outBuf_[0] = inBuf_[(inBufIdx_ + 3) & IN_BUF_MASK];
+                return 1;
+            }
             // number of frames will be 1 or 0.
             // as with upsampling inner loop,
             // we need to produce a fractional interpolation coefficient,

@@ -189,6 +189,10 @@ namespace softcut {
             return x0;
         }
 
+        bool steady() const {
+            return smooth1pole(x0, y0, b) == y0;
+        }
+
         void reset(float x) {
             x0 = x;
             y0 = x;

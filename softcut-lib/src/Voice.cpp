@@ -2,8 +2,6 @@
 // Created by ezra on 11/3/18.
 //
 
-#include <functional>
-
 #include "softcut/Voice.h"
 #include "softcut/Resampler.h"
 
@@ -56,44 +54,49 @@ void Voice::reset() {
     sch.init(&fadeCurves);
 }
 
-void Voice:: processBlockMono(const float *in, float *out, int numFrames) {
-    std::function<void(sample_t, sample_t*)> sampleFunc;
-    if(playFlag) {
-        if(recFlag) {
-            sampleFunc = [this](float in, float* out) {
-                this->sch.processSample(in, out);
-            };
-        } else {
-            sampleFunc = [this](float in, float* out) {
-                this->sch.processSampleNoWrite(in, out);
-            };
-        }
-    } else {
-        if(recFlag) {
-            sampleFunc = [this](float in, float* out) {
-                this->sch.processSampleNoRead(in, out);
-            };
-        } else {
-            sampleFunc = [](float in, float* out) {
-                (void)in;
-                // makes sure the output bus is zeroed
-                *out = 0.f;
-            };
-        }
-    }
-
-    float x, y;
-    for(int i=0; i<numFrames; ++i) {
-        x = svfPre.getNextSample(in[i]) + in[i]*svfPreDryLevel;
+template<bool Read, bool Write>
+void Voice::processFrames(const float *in, float *out, int numFrames) {
+    Svf svfIn = svfPre;
+    Svf svfOut = svfPost;
+    const bool rateMoving = !rateRamp.steady();
+    const bool levelMoving = !(preRamp.steady() && recRamp.steady());
+    if (!rateMoving) {
         sch.setRate(rateRamp.update());
+    }
+    if (!levelMoving) {
         sch.setPre(preRamp.update());
         sch.setRec(recRamp.update());
-        sampleFunc(x, &y);
-	    out[i] = svfPost.getNextSample(y) + y*svfPostDryLevel;
-        updateQuantPhase();
+    }
+    for (int i = 0; i < numFrames; ++i) {
+        if (rateMoving) {
+            sch.setRate(rateRamp.update());
+        }
+        if (levelMoving) {
+            sch.setPre(preRamp.update());
+            sch.setRec(recRamp.update());
+        }
+        const float x = svfIn.getNextSample(in[i]) + in[i] * svfPreDryLevel;
+        const float y = Read || Write ? sch.processSample<Read, Write>(x) : 0.f;
+        out[i] = svfOut.getNextSample(y) + y * svfPostDryLevel;
+    }
+    svfPre = svfIn;
+    svfPost = svfOut;
+}
+
+void Voice::processBlockMono(const float *in, float *out, int numFrames) {
+    if (playFlag) {
+        if (recFlag) {
+            processFrames<true, true>(in, out, numFrames);
+        } else {
+            processFrames<true, false>(in, out, numFrames);
+        }
+    } else if (recFlag) {
+        processFrames<false, true>(in, out, numFrames);
+    } else {
+        processFrames<false, false>(in, out, numFrames);
     }
 
-    
+    updateQuantPhase();
     rawPhase.store(sch.getActivePhase(), std::memory_order_relaxed);
 
     if(recFlag) {

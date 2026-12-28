@@ -42,7 +42,7 @@ namespace softcut {
         }
 
         float processSample(float x) {
-            float ax = fabs(x);
+            float ax = std::fabs(x);
             const float sx = fsign(x);
 
             if (ax > 1.f) {

@@ -5,10 +5,10 @@
 #ifndef CUTFADEVOICE_CUTFADEVOICELOGIC_H
 #define CUTFADEVOICE_CUTFADEVOICELOGIC_H
 
+#include <cmath>
 #include <cstdint>
 #include "SubHead.h"
 #include "Types.h"
-#include "TestBuffers.h"
 #include "FadeCurves.h"
 
 namespace softcut {
@@ -19,9 +19,33 @@ namespace softcut {
         void init(FadeCurves *fc);
 
         // per-sample update functions
-        void processSample(sample_t in, sample_t *out);
-        void processSampleNoRead(sample_t in, sample_t *out);
-        void processSampleNoWrite(sample_t in, sample_t *out);
+        template<bool Read, bool Write>
+        sample_t processSample(sample_t in) {
+            sample_t out = 0.f;
+            if (Read) {
+                for (const SubHead &h : head) {
+                    if (h.state_ == Playing) {
+                        out += h.peek();
+                    } else if (h.state_ != Stopped) {
+                        out += h.peek() * sinf(h.fade_ * (float) M_PI_2);
+                    }
+                }
+            }
+            if (Write) {
+                if (recOnceHead > -1) {
+                    head[recOnceHead].poke(in, pre, rec);
+                } else if (!recOnceFlag && !recOnceDone) {
+                    head[0].poke(in, pre, rec);
+                    head[1].poke(in, pre, rec);
+                }
+            }
+            takeAction(head[0].updatePhase(start, end, loopFlag));
+            takeAction(head[1].updatePhase(start, end, loopFlag));
+            head[0].updateFade(fadeInc);
+            head[1].updateFade(fadeInc);
+            dequeueCrossfade();
+            return out;
+        }
 
         void setSampleRate(float sr);
         void setBuffer(sample_t *buf, uint32_t size);
@@ -61,11 +85,25 @@ namespace softcut {
         // fade in to new position (given in samples)
         // assumption: phase is in range!
         void cutToPhase(phase_t newPhase);
-        void enqueueCrossfade(phase_t newPhase);
-        void dequeueCrossfade();
-        void takeAction(Action act);
+        void enqueueCrossfade(phase_t pos) {
+            queuedCrossfade = pos;
+            queuedCrossfadeFlag = true;
+        }
+        void dequeueCrossfade() {
+            const State s = head[active].state();
+            if (queuedCrossfadeFlag && s != State::FadeIn && s != State::FadeOut) {
+                cutToPhase(queuedCrossfade);
+                queuedCrossfadeFlag = false;
+            }
+        }
+        void takeAction(Action act) {
+            if (act == Action::LoopPos) {
+                enqueueCrossfade(start);
+            } else if (act == Action::LoopNeg) {
+                enqueueCrossfade(end);
+            }
+        }
 
-        sample_t mixFade(sample_t x, sample_t y, float a, float b); // mix two inputs with phases
         void calcFadeInc();
 
     private:
@@ -89,7 +127,6 @@ namespace softcut {
         int recOnceHead; // keeps track of which subhead is writing
 
         rate_t rate;    // current rate
-        TestBuffers testBuf;
     };
 }
 #endif //CUTFADEVOICE_CUTFADEVOICELOGIC_H

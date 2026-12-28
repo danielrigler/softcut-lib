@@ -106,6 +106,9 @@ namespace softcut {
 	void stop();
 
     private:
+        template<bool Read, bool Write>
+        void processFrames(const float *in, float *out, int numFrames);
+
         void updatePreSvfFc();
 
         void updateQuantPhase();

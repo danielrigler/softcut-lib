@@ -18,7 +18,7 @@ namespace softcut {
             T c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2);
             return ((c3 * x + c2) * x + c1) * x + c0;
 #else // inlined:
-            return (((0.5 * (y3 - y0) + 1.5 * (y1 - y2)) * x + (y0 - 2.5 * y1 + 2. * y2 - 0.5 * y3)) * x + 0.5 * (y2 - y0)) * x + y1;
+            return (((T(0.5) * (y3 - y0) + T(1.5) * (y1 - y2)) * x + (y0 - T(2.5) * y1 + T(2) * y2 - T(0.5) * y3)) * x + T(0.5) * (y2 - y0)) * x + y1;
 #endif
         }
 
