@@ -47,7 +47,9 @@ namespace softcut {
                 return;
             }
             updateCurves();
+            markDirty(dirty_, wrIdx_);
             write(in, preFade(pre), rec * recCurve_);
+            markDirty(dirty_, wrIdx_);
         }
 
         void updateCurves() {
@@ -111,7 +113,7 @@ namespace softcut {
 
         // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
         // **NB** buffer size must be a power of two!!!!
-        void setBuffer(sample_t *buf, unsigned int frames);
+        void setBuffer(sample_t *buf, unsigned int frames, uint8_t *dirty);
         void setRate(rate_t rate);
         FadeCurves *fadeCurves;
 
@@ -120,6 +122,7 @@ namespace softcut {
         SoftClip clip_;
 
         sample_t* buf_; // output buffer
+        uint8_t *dirty_ = nullptr;
         unsigned int wrIdx_; // write index
         unsigned int bufFrames_;
         unsigned int bufMask_;

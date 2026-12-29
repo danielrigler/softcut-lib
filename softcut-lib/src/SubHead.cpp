@@ -39,8 +39,9 @@ void SubHead::setPhase(phase_t phase) {
 
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // **NB** buffer size must be a power of two!!!!
-void SubHead::setBuffer(float *buf, unsigned int frames) {
+void SubHead::setBuffer(float *buf, unsigned int frames, uint8_t *dirty) {
     buf_  = buf;
+    dirty_ = dirty;
     bufFrames_ = frames;
     bufMask_ = frames - 1;
     assert((bufFrames_ != 0) && !(bufFrames_ & bufMask_) /*buffer size is not 2^N*/);

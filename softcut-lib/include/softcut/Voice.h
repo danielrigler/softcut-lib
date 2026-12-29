@@ -20,7 +20,7 @@ namespace softcut {
 
         void init(FadeCurves *fc);
 
-        void setBuffer(float *buf, unsigned int numFrames);
+        void setBuffer(float *buf, unsigned int numFrames, uint8_t *dirty = nullptr);
 
         void setSampleRate(float hz);
 

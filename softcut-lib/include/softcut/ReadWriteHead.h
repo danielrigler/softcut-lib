@@ -65,6 +65,9 @@ namespace softcut {
             h.updateCurves();
             const float preFade = h.preFade(pre);
             const float recFade = rec * h.recCurve_;
+            if (Write) {
+                markDirty(h.dirty_, h.wrIdx_);
+            }
             for (int i = 0; i < n; ++i) {
                 out[i] = Read ? h.peek() : 0.f;
                 if (Write) {
@@ -74,12 +77,13 @@ namespace softcut {
             }
             head[active] = h;
             if (Write) {
+                markDirty(h.dirty_, h.wrIdx_);
                 head[active ^ 1].resamp_.skipFrames(in, n);
             }
         }
 
         void setSampleRate(float sr);
-        void setBuffer(sample_t *buf, uint32_t size);
+        void setBuffer(sample_t *buf, uint32_t size, uint8_t *dirty = nullptr);
         void setRate(rate_t x);
 
 	// set loop (region) start point in seconds

@@ -90,10 +90,10 @@ void ReadWriteHead::calcFadeInc() {
     fadeInc = std::max(0.f, std::min(fadeInc, 1.f));
 }
 
-void ReadWriteHead::setBuffer(float *b, uint32_t bf) {
+void ReadWriteHead::setBuffer(float *b, uint32_t bf, uint8_t *dirty) {
     buf = b;
-    head[0].setBuffer(b, bf);
-    head[1].setBuffer(b, bf);
+    head[0].setBuffer(b, bf, dirty);
+    head[1].setBuffer(b, bf, dirty);
 }
 
 void ReadWriteHead::setLoopFlag(bool val) {

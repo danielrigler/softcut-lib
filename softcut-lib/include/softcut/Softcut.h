@@ -181,8 +181,8 @@ namespace softcut {
             scv[follow].cutToPos(scv[lead].getActivePosition() + offset);
         }
 
-        void setVoiceBuffer(int id, float *buf, size_t bufFrames) {
-            scv[id].setBuffer(buf, bufFrames);
+        void setVoiceBuffer(int id, float *buf, size_t bufFrames, uint8_t *dirty = nullptr) {
+            scv[id].setBuffer(buf, bufFrames, dirty);
         }
 
 	// can be called from non-audio threads
