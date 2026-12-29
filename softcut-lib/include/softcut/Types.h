@@ -13,7 +13,6 @@ namespace softcut {
     typedef double phase_t;
     typedef double rate_t;
 
-    // one flag per 65536 buffer frames, set when a voice writes there
     static constexpr int DirtyShift = 16;
 
     inline void markDirty(uint8_t *dirty, size_t frame) {
