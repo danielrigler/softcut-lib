@@ -1,5 +1,7 @@
 # softcut
 
+> **performance fork of [monome/softcut-lib](https://github.com/monome/softcut-lib), ai-assisted code:** the changes on the `perf` branch were written with Claude, an ai assistant by Anthropic, under Daniel Rigler's direction. softcut itself is made by monome and its contributors.
+
 ### introduction
 
 `softcut` is a C/C++ library for manipulating audio buffers in real time.
