@@ -67,7 +67,19 @@ void Voice::processFrames(const float *in, float *out, int numFrames) {
         sch.setPre(preRamp.update());
         sch.setRec(recRamp.update());
     }
+    float x[MaxBlock];
+    float y[MaxBlock];
     for (int i = 0; i < numFrames; ++i) {
+        x[i] = svfIn.getNextSample(in[i]) + in[i] * svfPreDryLevel;
+    }
+    int i = 0;
+    while (i < numFrames) {
+        const int n = Read || Write ? (rateMoving || levelMoving ? 0 : sch.steadyFrames(numFrames - i)) : 0;
+        if (n > 0) {
+            sch.processSteady<Read, Write>(x + i, y + i, n);
+            i += n;
+            continue;
+        }
         if (rateMoving) {
             sch.setRate(rateRamp.update());
         }
@@ -75,15 +87,23 @@ void Voice::processFrames(const float *in, float *out, int numFrames) {
             sch.setPre(preRamp.update());
             sch.setRec(recRamp.update());
         }
-        const float x = svfIn.getNextSample(in[i]) + in[i] * svfPreDryLevel;
-        const float y = Read || Write ? sch.processSample<Read, Write>(x) : 0.f;
-        out[i] = svfOut.getNextSample(y) + y * svfPostDryLevel;
+        y[i] = Read || Write ? sch.processSample<Read, Write>(x[i]) : 0.f;
+        ++i;
+    }
+    for (int i = 0; i < numFrames; ++i) {
+        out[i] = svfOut.getNextSample(y[i]) + y[i] * svfPostDryLevel;
     }
     svfPre = svfIn;
     svfPost = svfOut;
 }
 
 void Voice::processBlockMono(const float *in, float *out, int numFrames) {
+    while (numFrames > MaxBlock) {
+        processBlockMono(in, out, MaxBlock);
+        in += MaxBlock;
+        out += MaxBlock;
+        numFrames -= MaxBlock;
+    }
     if (playFlag) {
         if (recFlag) {
             processFrames<true, true>(in, out, numFrames);

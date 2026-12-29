@@ -5,6 +5,7 @@
 #ifndef CUTFADEVOICE_CUTFADEVOICELOGIC_H
 #define CUTFADEVOICE_CUTFADEVOICELOGIC_H
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include "SubHead.h"
@@ -45,6 +46,36 @@ namespace softcut {
             head[1].updateFade(fadeInc);
             dequeueCrossfade();
             return out;
+        }
+
+        int steadyFrames(int n) const {
+            const SubHead &h = head[active];
+            if (h.state_ != Playing || head[active ^ 1].state_ != Stopped || queuedCrossfadeFlag ||
+                recOnceFlag || recOnceDone || recOnceHead > -1 || h.phase_ < start || h.phase_ > end) {
+                return 0;
+            }
+            const phase_t step = std::fabs(h.rate_);
+            const phase_t room = h.rate_ > 0.0 ? end - h.phase_ : h.phase_ - start;
+            return room >= step * (n + 1) ? n : std::max(0, static_cast<int>(room / step) - 1);
+        }
+
+        template<bool Read, bool Write>
+        void processSteady(const sample_t *in, sample_t *out, int n) {
+            SubHead h = head[active];
+            h.updateCurves();
+            const float preFade = h.preFade(pre);
+            const float recFade = rec * h.recCurve_;
+            for (int i = 0; i < n; ++i) {
+                out[i] = Read ? h.peek() : 0.f;
+                if (Write) {
+                    h.write(in[i], preFade, recFade);
+                }
+                h.phase_ += h.rate_;
+            }
+            head[active] = h;
+            if (Write) {
+                head[active ^ 1].resamp_.skipFrames(in, n);
+            }
         }
 
         void setSampleRate(float sr);

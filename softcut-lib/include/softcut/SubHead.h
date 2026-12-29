@@ -46,14 +46,22 @@ namespace softcut {
                 resamp_.skipFrame(in);
                 return;
             }
-            const int nframes = resamp_.processFrame(in);
+            updateCurves();
+            write(in, preFade(pre), rec * recCurve_);
+        }
+
+        void updateCurves() {
             if (fade_ != curveFade_) {
                 curveFade_ = fade_;
                 preCurve_ = fadeCurves->getPreFadeValue(fade_);
                 recCurve_ = fadeCurves->getRecFadeValue(fade_);
             }
-            const float preFade = pre + (1.f - pre) * preCurve_;
-            const float recFade = rec * recCurve_;
+        }
+
+        float preFade(float pre) const { return pre + (1.f - pre) * preCurve_; }
+
+        void write(sample_t in, float preFade, float recFade) {
+            const int nframes = resamp_.processFrame(in);
             const sample_t *src = resamp_.output();
             for (int i = 0; i < nframes; ++i) {
                 buf_[wrIdx_] = buf_[wrIdx_] * preFade + clip_.processSample(src[i]) * recFade;

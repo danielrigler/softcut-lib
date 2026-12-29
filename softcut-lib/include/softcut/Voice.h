@@ -106,6 +106,8 @@ namespace softcut {
 	void stop();
 
     private:
+        static constexpr int MaxBlock = 256;
+
         template<bool Read, bool Write>
         void processFrames(const float *in, float *out, int numFrames);
 

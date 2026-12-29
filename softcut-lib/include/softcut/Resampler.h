@@ -54,6 +54,12 @@ namespace softcut {
             phase_ = p - static_cast<phase_t>(static_cast<unsigned int>(p));
         }
 
+        void skipFrames(const sample_t *x, int n) {
+            for (int i = 0; i < n; ++i) {
+                skipFrame(x[i]);
+            }
+        }
+
         void setRate(rate_t r) {
             rate_ = r;
             phi_ = 1.0 / r;
