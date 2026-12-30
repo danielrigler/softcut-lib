@@ -20,7 +20,6 @@ namespace softcut {
     typedef enum { Playing=0, Stopped=1, FadeIn=2, FadeOut=3 } State;
     typedef enum { None, Stop, LoopPos, LoopNeg } Action ;
 
-    // rate and levels during a block. the pointers are null for what does not move
     struct Motion {
         const float *rate = nullptr;
         const float *pre = nullptr;
@@ -89,7 +88,6 @@ namespace softcut {
             }
         }
 
-        // a stretch of the buffer
         struct Range {
             int first, last;
             bool inside(int frames) const { return first >= 0 && last < frames; }
@@ -100,7 +98,6 @@ namespace softcut {
             return dir > 0 ? Range{from - 2, from + length + 3} : Range{from - length - 3, from + 3};
         }
 
-        // how far the write position is behind the read position
         int lag(int dir) const {
             return dir * (static_cast<int>(phase_) - static_cast<int>(wrIdx_));
         }
@@ -110,7 +107,6 @@ namespace softcut {
             return state_ == Playing || inc * MaxBlock <= left * 0.5f ? MaxBlock : static_cast<int>(left / inc) - 1;
         }
 
-        // the same, from the exact phase: where the block starts, and the end of it
         void readBlock(const Motion &m, float *out, int n) const {
             const int i = static_cast<int>(phase_);
             if (!m.rate && std::fabs(rate_) == 1.0) {
@@ -135,7 +131,6 @@ namespace softcut {
             hermiteBlock(buf_ + i, pos, out, n);
         }
 
-        // in: 3 past inputs, then the block
         void writeBlock(const Motion &m, float *in, int n, float pre, float rec, const float *fade) {
             resamp_.getHistory(in);
             float r[MaxSpan + 4], preGain[MaxSpan + 4], recGain[MaxSpan + 4];

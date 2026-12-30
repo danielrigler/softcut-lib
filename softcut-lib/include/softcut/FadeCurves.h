@@ -29,7 +29,6 @@ namespace softcut {
 
          float getPreFadeValue(float x);
 
-        // the same for a block, applied to the levels
          void applyBlock(const float *fade, float *pre, float *rec, int n) const;
 
     private:

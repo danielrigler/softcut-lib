@@ -55,9 +55,6 @@ namespace softcut {
             phase_ = p - static_cast<phase_t>(static_cast<unsigned int>(p));
         }
 
-        // positions of the output frames for a block of input. returns their number
-        // rates: one for each input, or null for the current rate
-        // idx counts from the oldest of 3 past inputs
         int positions(const float *rates, int n, Positions &pos) {
             phase_t p = phase_;
             rate_t r = rate_;
@@ -90,7 +87,6 @@ namespace softcut {
             return m;
         }
 
-        // the 3 latest inputs, oldest first
         void getHistory(sample_t *x) const {
             for (int i = 0; i < 3; ++i) {
                 x[i] = inBuf_[(inBufIdx_ + 2 + i) & IN_BUF_MASK];

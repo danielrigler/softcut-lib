@@ -48,9 +48,6 @@ namespace softcut {
             return out;
         }
 
-        // process as many samples as possible until something has to change.
-        // returns their number, 0 if the next one needs processSample()
-        // in: room for 3 samples, then the block. out: room for 3 more
         template<bool Read, bool Write>
         int processBlock(const Motion &m, float *in, float *out, int n) {
             if (m.dir == 0 || (queuedCrossfadeFlag && !isFading(head[active]))) {
@@ -217,7 +214,6 @@ namespace softcut {
             return std::max(0.f, std::min(1.f, static_cast<float>(std::fabs(r)) / std::max(1.f, fadeTime * sr)));
         }
 
-        // fade values of the next n samples and the one after them, added up like updateFade()
         void fillFade(const Motion &m, const SubHead &h, float *fade, int n) const {
             const float sign = h.state_ == FadeIn ? 1.f : -1.f;
             fade[0] = h.fade_;

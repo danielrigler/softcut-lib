@@ -1,6 +1,3 @@
-//
-// processing of several samples at once
-//
 
 #ifndef Softcut_BLOCK_H
 #define Softcut_BLOCK_H
@@ -37,7 +34,6 @@ namespace softcut {
         d = __builtin_shuffle(f, h, VecI{2, 6, 3, 7});
     }
 
-    // positions between samples. room for 3 more, so that all of them can be done in fours
     struct Positions {
         int32_t idx[MaxSpan + 4];
         float frac[MaxSpan + 4];
@@ -50,7 +46,6 @@ namespace softcut {
         }
     };
 
-    // 4-point, 3rd-order hermite at many positions. writes up to 3 more than n
     inline void hermiteBlock(const float *x, Positions &pos, float *out, int n) {
         pos.pad(n);
         for (int i = 0; i < n; i += 4) {
@@ -65,7 +60,6 @@ namespace softcut {
         }
     }
 
-    // the same with one position for all samples
     inline void hermiteBlock(const float *x, float f, float *out, int n) {
         if (f == 0.f) {
             memcpy(out, x, n * sizeof(float));
@@ -81,4 +75,4 @@ namespace softcut {
     }
 }
 
-#endif //Softcut_BLOCK_H
+#endif
