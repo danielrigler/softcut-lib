@@ -77,7 +77,8 @@ namespace softcut {
         void cutToPos(float sec);
 
         // process a single channel
-        void processBlockMono(const float *in, float *out, int numFrames);
+        // in: null for silence. false if there is no output, then out is not written
+        bool processBlockMono(const float *in, float *out, int numFrames);
 
         void setRecOffset(float d);
 
@@ -106,8 +107,6 @@ namespace softcut {
 	void stop();
 
     private:
-        static constexpr int MaxBlock = 256;
-
         template<bool Read, bool Write>
         void processFrames(const float *in, float *out, int numFrames);
 

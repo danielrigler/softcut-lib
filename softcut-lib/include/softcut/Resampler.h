@@ -9,6 +9,7 @@
 #include <cmath>
 #include <iostream>
 
+#include "Block.h"
 #include "Types.h"
 #include "Interpolate.h"
 
@@ -54,11 +55,67 @@ namespace softcut {
             phase_ = p - static_cast<phase_t>(static_cast<unsigned int>(p));
         }
 
-        void skipFrames(const sample_t *x, int n) {
+        // positions of the output frames for a block of input. returns their number
+        // rates: one for each input, or null for the current rate
+        // idx counts from the oldest of 3 past inputs
+        int positions(const float *rates, int n, Positions &pos) {
+            phase_t p = phase_;
+            rate_t r = rate_;
+            phase_t phi = phi_;
+            int m = 0;
             for (int i = 0; i < n; ++i) {
-                skipFrame(x[i]);
+                if (rates) {
+                    r = std::fabs(rates[i]);
+                    phi = 1.0 / r;
+                }
+                const phase_t q = p + r;
+                const int nf = static_cast<int>(q);
+                if (nf > 0) {
+                    float f = static_cast<float>((1.0 - p) * phi);
+                    const float step = static_cast<float>(phi);
+                    if (r > 1.0) {
+                        for (int j = 0; j < nf; ++j) {
+                            f += step;
+                            pos.idx[m] = i + 1;
+                            pos.frac[m++] = f;
+                        }
+                    } else {
+                        pos.idx[m] = i + 1;
+                        pos.frac[m++] = f;
+                    }
+                }
+                p = q - static_cast<phase_t>(nf);
+            }
+            phase_ = p;
+            return m;
+        }
+
+        // the 3 latest inputs, oldest first
+        void getHistory(sample_t *x) const {
+            for (int i = 0; i < 3; ++i) {
+                x[i] = inBuf_[(inBufIdx_ + 2 + i) & IN_BUF_MASK];
             }
         }
+
+        void setHistory(const sample_t *x) {
+            for (int i = 0; i < 3; ++i) {
+                inBuf_[(inBufIdx_ + 2 + i) & IN_BUF_MASK] = x[i];
+            }
+        }
+
+        void skipFrames(const float *rates, int n) {
+            phase_t p = phase_;
+            if (rates) {
+                for (int i = 0; i < n; ++i) {
+                    p += std::fabs(rates[i]);
+                }
+            } else {
+                p += rate_ * n;
+            }
+            phase_ = p - static_cast<phase_t>(static_cast<unsigned int>(p));
+        }
+
+        phase_t phase() const { return phase_; }
 
         void setRate(rate_t r) {
             rate_ = r;

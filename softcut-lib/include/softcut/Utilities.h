@@ -193,6 +193,12 @@ namespace softcut {
             return smooth1pole(x0, y0, b) == y0;
         }
 
+        void fill(float *dst, int n) {
+            for (int i = 0; i < n; ++i) {
+                dst[i] = update();
+            }
+        }
+
         void reset(float x) {
             x0 = x;
             y0 = x;

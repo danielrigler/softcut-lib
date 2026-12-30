@@ -27,8 +27,8 @@ namespace softcut {
         }
 
         // assumption: channel count is equal to voice count!
-        void processBlock(int v, const float *in, float *out, int numFrames) {
-            scv[v].processBlockMono(in, out, numFrames);
+        bool processBlock(int v, const float *in, float *out, int numFrames) {
+            return scv[v].processBlockMono(in, out, numFrames);
         }
 
         void setSampleRate(unsigned int hz) {

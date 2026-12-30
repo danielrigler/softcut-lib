@@ -86,8 +86,7 @@ void ReadWriteHead::setFadeTime(float secs) {
 }
 
 void ReadWriteHead::calcFadeInc() {
-    fadeInc = (float) fabs(rate) / std::max(1.f, (fadeTime * sr));
-    fadeInc = std::max(0.f, std::min(fadeInc, 1.f));
+    fadeInc = fadeIncAt(rate);
 }
 
 void ReadWriteHead::setBuffer(float *b, uint32_t bf, uint8_t *dirty) {

@@ -145,6 +145,16 @@ float FadeCurves::getPreFadeValue(float x) {
     return Interpolate::tabLinear<float, fadeBufSize>(preFadeBuf, x);
 }
 
+void FadeCurves::applyBlock(const float *fade, float *pre, float *rec, int n) const {
+    for (int k = 0; k < n; ++k) {
+        const float x = fade[k] * (fadeBufSize - 2);
+        const int i = static_cast<int>(x);
+        const float c = x - static_cast<float>(i);
+        pre[k] += (1.f - pre[k]) * (preFadeBuf[i] + c * (preFadeBuf[i + 1] - preFadeBuf[i]));
+        rec[k] *= recFadeBuf[i] + c * (recFadeBuf[i + 1] - recFadeBuf[i]);
+    }
+}
+
 void FadeCurves::setPreShape(FadeCurves::Shape x) {
     preShape = x;
     calcPreFade();

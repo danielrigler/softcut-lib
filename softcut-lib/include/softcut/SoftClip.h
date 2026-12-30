@@ -7,6 +7,7 @@
 
 #include <cmath>
 
+#include "softcut/Block.h"
 #include "softcut/Utilities.h"
 
 namespace softcut {
@@ -56,6 +57,14 @@ namespace softcut {
                 const float y = (a * q * q) + b;
                 return sx * y;
             }
+        }
+
+        Vec processBlock(Vec x) const {
+            const VecI sign = reinterpret_cast<VecI>(x) & INT32_MIN;
+            Vec ax = reinterpret_cast<Vec>(reinterpret_cast<VecI>(x) & INT32_MAX);
+            const Vec q = (ax > 1.f ? Vec{} : ax - 1.f);
+            const Vec y = a * q * q + b;
+            return ax < t ? x * g : reinterpret_cast<Vec>(reinterpret_cast<VecI>(y) | sign);
         }
 
         void setGain(float r) {

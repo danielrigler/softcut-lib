@@ -2,6 +2,9 @@
 // Created by ezra on 11/3/18.
 //
 
+#include <algorithm>
+#include <cmath>
+
 #include "softcut/Voice.h"
 #include "softcut/Resampler.h"
 
@@ -56,54 +59,80 @@ void Voice::reset() {
 
 template<bool Read, bool Write>
 void Voice::processFrames(const float *in, float *out, int numFrames) {
-    Svf svfIn = svfPre;
-    Svf svfOut = svfPost;
-    const bool rateMoving = !rateRamp.steady();
-    const bool levelMoving = !(preRamp.steady() && recRamp.steady());
-    if (!rateMoving) {
-        sch.setRate(rateRamp.update());
+    static const float zeros[MaxBlock] = {};
+    float x[MaxBlock + 3];
+    float y[MaxBlock + 4];
+    float rate[MaxBlock];
+    float pre[MaxBlock];
+    float rec[MaxBlock];
+    Motion m;
+
+    if (rateRamp.steady()) {
+        const float r = rateRamp.update();
+        sch.setRate(r);
+        m.fastest = std::fabs(r);
+        m.dir = r > 0.f ? 1 : -1;
+    } else {
+        rateRamp.fill(rate, numFrames);
+        const float lo = *std::min_element(rate, rate + numFrames);
+        const float hi = *std::max_element(rate, rate + numFrames);
+        m.rate = rate;
+        m.fastest = std::max(-lo, hi);
+        m.dir = lo > 0.f ? 1 : hi < 0.f ? -1 : 0;
     }
-    if (!levelMoving) {
+    if (preRamp.steady() && recRamp.steady()) {
         sch.setPre(preRamp.update());
         sch.setRec(recRamp.update());
+    } else {
+        preRamp.fill(pre, numFrames);
+        recRamp.fill(rec, numFrames);
+        m.pre = pre;
+        m.rec = rec;
     }
-    float x[MaxBlock];
-    float y[MaxBlock];
-    for (int i = 0; i < numFrames; ++i) {
-        x[i] = svfIn.getNextSample(in[i]) + in[i] * svfPreDryLevel;
+
+    if (in || !svfPre.quiet()) {
+        svfPre.process(in ? in : zeros, x + 3, numFrames, svfPreDryLevel);
+    } else if (Write) {
+        std::fill(x + 3, x + 3 + numFrames, 0.f);
     }
-    int i = 0;
-    while (i < numFrames) {
-        const int n = Read || Write ? (rateMoving || levelMoving ? 0 : sch.steadyFrames(numFrames - i)) : 0;
-        if (n > 0) {
-            sch.processSteady<Read, Write>(x + i, y + i, n);
+
+    const auto apply = [&](int i) {
+        if (m.rate) {
+            sch.setRate(rate[i]);
+        }
+        if (m.pre) {
+            sch.setPre(pre[i]);
+            sch.setRec(rec[i]);
+        }
+    };
+    if (Read || Write) {
+        int i = 0;
+        while (i < numFrames) {
+            const int n = sch.processBlock<Read, Write>(m.from(i), x + i, y + i, numFrames - i);
             i += n;
-            continue;
+            for (const int end = n ? i : std::min(numFrames, i + 8); i < end; ++i) {
+                apply(i);
+                y[i] = sch.processSample<Read, Write>(x[i + 3]);
+            }
         }
-        if (rateMoving) {
-            sch.setRate(rateRamp.update());
-        }
-        if (levelMoving) {
-            sch.setPre(preRamp.update());
-            sch.setRec(recRamp.update());
-        }
-        y[i] = Read || Write ? sch.processSample<Read, Write>(x[i]) : 0.f;
-        ++i;
     }
-    for (int i = 0; i < numFrames; ++i) {
-        out[i] = svfOut.getNextSample(y[i]) + y[i] * svfPostDryLevel;
+    apply(numFrames - 1);
+
+    if (Read) {
+        svfPost.process(y, out, numFrames, svfPostDryLevel);
+    } else if (!svfPost.quiet()) {
+        svfPost.process(zeros, y, numFrames, svfPostDryLevel);
     }
-    svfPre = svfIn;
-    svfPost = svfOut;
 }
 
-void Voice::processBlockMono(const float *in, float *out, int numFrames) {
+bool Voice::processBlockMono(const float *in, float *out, int numFrames) {
     while (numFrames > MaxBlock) {
         processBlockMono(in, out, MaxBlock);
-        in += MaxBlock;
+        in = in ? in + MaxBlock : nullptr;
         out += MaxBlock;
         numFrames -= MaxBlock;
     }
+    const bool playing = playFlag;
     if (playFlag) {
         if (recFlag) {
             processFrames<true, true>(in, out, numFrames);
@@ -127,6 +156,7 @@ void Voice::processBlockMono(const float *in, float *out, int numFrames) {
             sch.setRecOnceFlag(false);
         }
     }
+    return playing;
 }
 
 void Voice::setSampleRate(float hz) {

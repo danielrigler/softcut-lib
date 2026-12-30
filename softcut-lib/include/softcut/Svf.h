@@ -7,7 +7,10 @@
 #ifndef Softcut_SVF_H
 #define Softcut_SVF_H
 
+#include <cmath>
 #include <memory>
+
+#include "softcut/Block.h"
 
 class Svf {
 public:
@@ -36,6 +39,12 @@ public:
         bp = v1;
         br = v0 - rq * v1;
         hp = br - v2;
+    }
+    // filter a block and add the input, scaled
+    void process(const float *in, float *out, int n, float dry);
+    // the state has died away
+    bool quiet() const {
+        return std::fabs(v0z) + std::fabs(v1) + std::fabs(v2) < 1e-15f;
     }
     void calcWarp();
     void calcCoeffs();
@@ -73,6 +82,15 @@ private:
     float v1z;
     float v2z;
     float v3;
+    // four samples at once: what each of v1, v2, the last and the next four inputs
+    // adds to the output and to the next v1, v2
+    softcut::VecU toOut[7];
+    float toState[7][2];
+    float blockDry = 0.f;
+    // after this many samples nothing is left of an older state
+    int memory = 0;
+    bool blockValid = false;
+    void calcBlock(float dry);
     // outputs
     float lp; // lowpass
     float hp; // highpass
